@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Generator Informasi Nilai Gizi</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <!-- FontAwesome for Icons -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        /* Custom styles for the nutrition label to make it look realistic */
+        .nutrition-label {
+            border: 2px solid black;
+            padding: 10px;
+            font-family: Arial, Helvetica, sans-serif;
+            background-color: white;
+            color: black;
+            width: 100%;
+            max-width: 350px;
+        }
+
+        .nutrition-label h1 {
+            font-size: 26px;
+            font-weight: 900;
+            margin: 0 0 6px 0;
+            text-align: center;
+            line-height: 1.15;
+            display: block;
+            white-space: nowrap;
+        }
+
+        .nutrition-label .serving-info {
+            font-size: 15px;
+            padding: 5px 0 6px 0;
+            font-weight: bold;
+        }
+
+        .nutrition-label .amount-per-serving {
+            font-size: 12px;
+            font-weight: bold;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .nutrition-label .calories {
+            font-size: 28px;
+            font-weight: 900;
+            margin: 0;
+            line-height: 1;
+            display: inline-block;
+            padding-bottom: 2px;
+        }
+
+        .nutrition-label .thick-line {
+            border-bottom: 4px solid black;
+            margin: 5px 0;
+        }
+
+        .nutrition-label .thin-line {
+            border-bottom: 1px solid black;
+            margin: 5px 0;
+        }
+
+        .nutrition-label .nut-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.9rem;
+            padding: 2px 0;
+        }
+
+        .nutrition-label .indent {
+            padding-left: 1.5rem;
+        }
+    </style>
+</head>
+
+<body class="bg-slate-50 min-h-screen text-slate-800 font-sans">
+    <div class="container mx-auto p-4 md:p-8 max-w-6xl">
+        <header class="mb-8 flex items-center gap-3 border-b pb-4">
+            <div class="bg-blue-600 text-white p-3 rounded-lg shadow-md">
+                <i class="fa-solid fa-calculator text-2xl"></i>
+            </div>
+            <div>
+                <h1 class="text-3xl md:text-4xl font-extrabold text-blue-900 tracking-tight">NF Generator</h1>
+                <p class="text-sm md:text-base text-slate-500 font-medium mt-1">Kalkulator Informasi Nilai Gizi -
+                    Client-side Prototype</p>
+            </div>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            <!-- Left Column: Input Form -->
+            <div class="lg:col-span-7 bg-white rounded-2xl shadow-xl p-6 border border-slate-100">
+                <h2 class="text-xl font-bold mb-6 text-slate-800 flex items-center gap-2">
+                    <i class="fa-solid fa-scale-balanced text-blue-500"></i> Data Komposisi Bahan
+                </h2>
+
+                <!-- Kemasan Settings -->
+                <div
+                    class="grid grid-cols-1 md:grid-cols-2 gap-5 mb-8 bg-slate-50 p-4 rounded-xl border border-slate-100">
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-2">Takaran Saji / Serving
+                            Size</label>
+                        <div class="relative">
+                            <input type="number" id="servingSize"
+                                class="w-full border border-slate-300 p-2.5 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none transition-all pl-3 pr-12"
+                                value="0">
+                            <span class="absolute right-4 top-2.5 text-slate-400 font-medium">gram</span>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-2">Total Berat Komposisi</label>
+                        <div class="relative">
+                            <input type="number" id="totalRecipeWeight"
+                                class="w-full border border-slate-300 bg-slate-100 text-slate-500 p-2.5 rounded-lg focus:outline-none pl-3 pr-12"
+                                value="0" disabled>
+                            <span class="absolute right-4 top-2.5 text-slate-400 font-medium">gram</span>
+                        </div>
+                        <p class="text-[11px] text-slate-400 mt-1 italic"><i class="fa-solid fa-circle-info mr-1"></i>
+                            Dihitung otomatis dari bahan baku</p>
+                    </div>
+                </div>
+
+                <hr class="my-6 border-slate-200">
+
+                <!-- Ingredients Selection -->
+                <h3 class="text-lg font-bold mb-4 text-slate-800 flex items-center gap-2">
+                    <i class="fa-solid fa-basket-shopping text-blue-500"></i> Komposisi Bahan Baku
+                </h3>
+
+                <div class="flex flex-col sm:flex-row gap-3 mb-6">
+                    <div class="flex-grow">
+                        <select id="ingredientSelect"
+                            class="w-full border border-slate-300 p-3 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 focus:outline-none bg-white shadow-sm transition-all text-slate-700">
+                            <option value="">Pilih Komposisi Bahan</option>
+                        </select>
+                    </div>
+                    <div class="flex gap-2 w-full sm:w-auto">
+                        <div class="relative w-full sm:w-32">
+                            <input type="number" id="ingredientAmount" placeholder="0"
+                                class="w-full border border-slate-300 p-3 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none shadow-sm pr-10">
+                            <span class="absolute right-4 top-3 text-slate-400 text-sm font-medium">g</span>
+                        </div>
+                        <button id="addIngredientBtn"
+                            class="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 px-5 rounded-lg shadow-md hover:shadow-lg transition-all duration-200 whitespace-nowrap">
+                            <i class="fa-solid fa-plus mr-1"></i> Tambah
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Added Ingredients List -->
+                <div class="border border-slate-200 rounded-xl overflow-hidden shadow-sm">
+                    <table class="w-full text-left border-collapse bg-white">
+                        <thead class="bg-slate-50 border-b border-slate-200">
+                            <tr>
+                                <th class="p-3 pl-4 text-xs uppercase tracking-wider font-semibold text-slate-500">Nama
+                                    Bahan</th>
+                                <th
+                                    class="p-3 text-xs uppercase tracking-wider font-semibold text-slate-500 w-28 text-right">
+                                    Berat (g)</th>
+                                <th
+                                    class="p-3 text-xs uppercase tracking-wider font-semibold text-slate-500 w-16 text-center">
+                                    Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="ingredientList" class="divide-y divide-slate-100">
+                            <!-- Rows will be injected here -->
+                            <tr>
+                                <td colspan="3" class="p-8 text-center text-slate-400 italic">Belum ada bahan
+                                    ditambahkan ke resep.</td>
+                            </tr>
+                        </tbody>
+                        <tfoot class="bg-slate-50 font-bold border-t border-slate-200 text-slate-700">
+                            <tr>
+                                <td class="p-3 px-4 text-right">Total Berat:</td>
+                                <td class="p-3 text-right text-blue-600" id="totalWeightDisplay">0.0 g</td>
+                                <td></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+
+                <hr class="my-8 border-slate-200">
+
+                <!-- Section 3: Referensi Sumber -->
+                <h3 class="text-lg font-bold mb-4 text-slate-800 flex items-center gap-2">
+                    <i class="fa-solid fa-book-bookmark text-blue-500"></i> Referensi Sumber Data
+                </h3>
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-5 mb-8">
+                    <ul class="list-disc pl-5 text-sm text-slate-700 space-y-2 leading-relaxed">
+                        <li><strong>BPOM RI:</strong> Perhitungan persentase AKG (Angka Kecukupan Gizi) merujuk pada
+                            Peraturan BPOM No. 26 Tahun 2021 tentang Informasi Nilai Gizi dengan acuan diet 2150 kkal.
+                        </li>
+                        <li><strong>TKPI Kemenkes RI:</strong> Pangkalan data utama untuk profil gizi bahan baku lokal
+                            segar (umbi, sayur, rempah Nusantara).</li>
+                        <li><strong>USDA FoodData Central:</strong> Basis data komplementer standar global yang
+                            digunakan sebagai kalibrasi untuk bahan makanan olahan (seperti krimer, susu ekspor, dan
+                            cokelat).</li>
+                    </ul>
+                </div>
+
+                <!-- Section 4: Disclaimer -->
+                <h3 class="text-lg font-bold mb-4 text-slate-800 flex items-center gap-2">
+                    <i class="fa-solid fa-triangle-exclamation text-amber-500"></i> Penafian (Disclaimer)
+                </h3>
+                <div
+                    class="bg-amber-50 border border-amber-200 rounded-xl p-5 text-sm text-amber-900 leading-relaxed text-justify shadow-sm">
+                    <strong>Penting:</strong> Kalkulator Informasi Nilai Gizi ini dikembangkan menggunakan dukungan
+                    pemodelan kecerdasan buatan (AI) sebatas sebagai alat <strong>simulasi dan estimasi R&D
+                        awal</strong>.<br><br>
+                    Angka nutrisi yang dihasilkan murni didasarkan pada perhitungan matematis profil gizi bahan mentah.
+                    Estimasi ini belum memperhitungkan secara presisi faktor-faktor spesifik riil seperti: penyusutan
+                    air/minyak selama proses pemanasan, interaksi rantai kimia saat dimasak, maupun laju penguapan
+                    adonan spesifik di dapur Anda.<br><br>
+                    Oleh karena itu, data label gizi dari generator ini <strong>belum memiliki kekuatan legal</strong>
+                    untuk dicetak sebagai izin edar resmi. Untuk mendapatkan validitas hukum absolut yang dapat
+                    diandalkan pada kemasan produk komersial (izin P-IRT, MD, BPOM, atau Halal), Anda <strong>diwajibkan
+                        untuk mengujinya secara langsung di Laboratorium Pengujian Pangan yang telah Terakreditasi
+                        KAN</strong> (Komite Akreditasi Nasional).
+                </div>
+            </div>
+
+            <!-- Right Column: Live Preview Preview -->
+            <div
+                class="lg:col-span-5 bg-white rounded-2xl shadow-xl p-6 border border-slate-100 flex flex-col items-center relative overflow-hidden group">
+                <div
+                    class="absolute inset-0 bg-gradient-to-br from-green-50 to-transparent opacity-50 z-0 pointer-events-none">
+                </div>
+
+                <h2
+                    class="text-xl font-bold mb-6 text-slate-800 text-center w-full z-10 flex items-center justify-center gap-2 border-b pb-4">
+                    <span class="relative flex h-3 w-3">
+                        <span
+                            class="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
+                        <span class="relative inline-flex rounded-full h-3 w-3 bg-green-500"></span>
+                    </span>
+                    Live Preview Label
+                </h2>
+
+                <!-- Nutrition Label Card -->
+                <div class="nutrition-label mx-auto shadow-2xl z-10 transform transition duration-300 hover:scale-[1.02]"
+                    id="nutritionLabel">
+                    <h1 style="font-size: 26px; font-weight: 900; text-align: center; white-space: nowrap; display: block; line-height: 1.15; margin: 0; padding-bottom: 10px;">INFORMASI NILAI GIZI</h1>
+                    <div style="height: 8px; background-color: black; width: 100%;"></div>
+                    <div class="serving-info">
+                        <div class="flex justify-between mb-1">
+                            <span>Takaran Saji / Serving Size</span>
+                            <span id="lblServingSize">50 g</span>
+                        </div>
+                        <div class="flex justify-between items-start gap-3">
+                            <span>Jumlah Sajian Per Kemasan</span>
+                            <span id="lblServingsPerContainer" class="text-right shrink-0">0</span>
+                        </div>
+                    </div>
+                    <div style="height: 8px; background-color: black; width: 100%;"></div>
+
+                    <div class="mt-2 amount-per-serving">
+                        <span>JUMLAH PER SAJIAN / AMOUNT PER SERVING</span>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; align-items: flex-end; padding: 6px 0 8px 0;">
+                        <span style="font-weight: bold; font-size: 18px; line-height: 1;">Energi Total</span>
+                        <div style="display: flex; align-items: flex-end; gap: 4px;">
+                            <span class="calories" id="lblCalories">0</span>
+                            <span style="font-weight: bold; font-size: 14px; line-height: 1; padding-bottom: 3px;">kkal</span>
+                        </div>
+                    </div>
+                    <div style="height: 4px; background-color: black; width: 100%;"></div>
+
+                    <div class="text-right text-xs font-bold py-1">
+                        % AKG* / % DV*
+                    </div>
+                    <div class="thin-line mt-0"></div>
+
+                    <div class="nut-row">
+                        <span><span class="font-bold">Lemak Total / Total Fat</span> <span id="lblFatVal">0
+                                g</span></span>
+                        <span class="font-bold" id="lblFatPct">0%</span>
+                    </div>
+                    <div class="thin-line"></div>
+
+                    <div class="nut-row indent text-sm">
+                        <span>Lemak Jenuh / Sat. Fat <span id="lblSatFatVal">- g</span></span>
+                        <span class="font-bold">- %</span>
+                    </div>
+                    <div class="thin-line"></div>
+
+                    <div class="nut-row">
+                        <span><span class="font-bold">Protein / Protein</span> <span id="lblProteinVal">0
+                                g</span></span>
+                        <span class="font-bold" id="lblProteinPct">0%</span>
+                    </div>
+                    <div class="thin-line"></div>
+
+                    <div class="nut-row">
+                        <span><span class="font-bold">Karbohidrat Total / Total Carbs</span> <span id="lblCarbsVal">0
+                                g</span></span>
+                        <span class="font-bold" id="lblCarbsPct">0%</span>
+                    </div>
+                    <div class="thin-line"></div>
+
+                    <div class="nut-row indent text-sm">
+                        <span>Gula Total / Total Sugars <span id="lblSugarVal">0 g</span></span>
+                        <span></span>
+                    </div>
+                    <div class="thin-line"></div>
+
+                    <div class="nut-row">
+                        <span><span class="font-bold">Garam (Natrium) / Sodium</span> <span id="lblSodiumVal">0
+                                mg</span></span>
+                        <span class="font-bold" id="lblSodiumPct">0%</span>
+                    </div>
+
+                    <div class="thick-line"></div>
+                    <p class="text-[10px] text-justify mt-2 text-slate-800 leading-tight">
+                        *Persen AKG berdasarkan kebutuhan energi 2150 kkal. Kebutuhan energi Anda mungkin lebih tinggi
+                        atau lebih rendah.
+                    </p>
+                </div>
+
+                <!-- Export Tools -->
+                <div
+                    class="mt-8 w-full max-w-[350px] mx-auto bg-slate-50 border border-slate-200 p-4 rounded-xl shadow-sm z-10">
+                    <h3 class="text-sm font-bold text-slate-700 mb-3 flex items-center gap-2"><i
+                            class="fa-solid fa-image text-blue-500"></i> Ekspor Label</h3>
+                    <div class="mb-3">
+                        <label class="block text-xs font-semibold text-slate-500 mb-1">Format</label>
+                        <select id="exportFormat"
+                            class="w-full border border-slate-300 p-2 rounded text-sm focus:ring-blue-500 focus:outline-none">
+                            <option value="png">PNG (Gambar)</option>
+                            <option value="jpeg">JPG (Gambar)</option>
+                            <option value="pdf">PDF (Dokumen)</option>
+                        </select>
+                    </div>
+                    <button id="btnExport"
+                        class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-2.5 px-4 rounded-lg shadow transition text-sm flex items-center justify-center gap-2 outline-none focus:ring-4 focus:ring-green-300">
+                        <i class="fa-solid fa-download"></i> Unduh Label
+                    </button>
+                    <p id="exportStatus" class="text-xs text-center text-slate-500 mt-2 hidden">Memproses...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="app.js"></script>
+</body>
+
+</html>
